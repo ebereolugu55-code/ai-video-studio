@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090b">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Vivid — AI Video Studio</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #111114;
+      --panel-2: #17171b;
+      --line: rgba(255, 255, 255, 0.09);
+      --text: #f7f7f8;
+      --muted: #9d9da6;
+      --accent: #ff6a2a;
+      --accent-light: #ff9e62;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(255, 106, 42, 0.08), transparent 24rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    header {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+
+    nav {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent-light), var(--accent));
+      box-shadow: 0 8px 28px rgba(255, 106, 42, 0.22);
+    }
+
+    .brand-mark svg { width: 16px; height: 16px; }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .icon-button, .ghost-button, .primary-button {
+      border: 0;
+      color: var(--text);
+    }
+
+    .icon-button {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: transparent;
+    }
+
+    .ghost-button {
+      height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    main { padding: 42px 0 64px; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(17, 17, 20, 0.92);
+    }
+
+    .controls {
+      min-height: 610px;
+      padding: 22px;
+    }
+
+    .section + .section {
+      margin-top: 22px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-label {
+      display: block;
+      margin-bottom: 10px;
+      color: #c7c7cd;
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .prompt-wrap {
+      position: relative;
+    }
+
+    textarea {
+      width: 100%;
+      height: 128px;
+      resize: none;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      background: #0d0d10;
+      color: var(--text);
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.55;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    textarea:focus {
+      border-color: rgba(255, 106, 42, 0.7);
+      box-shadow: 0 0 0 3px rgba(255, 106, 42, 0.08);
+    }
+
+    textarea::placeholder { color: #686870; }
+
+    .prompt-count {
+      position: absolute;
+      right: 10px;
+      bottom: 9px;
+      color: #65656d;
+      font-size: 11px;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .option {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #0d0d10;
+      color: var(--muted);
+      font-size: 13px;
+      transition: .2s;
+    }
+
+    .option.active {
+      border-color: rgba(255, 106, 42, 0.65);
+      background: rgba(255, 106, 42, 0.09);
+      color: #ffc0a1;
+    }
+
+    .ratio-grid { grid-template-columns: repeat(3, 58px); }
+
+    .ratio {
+      height: 52px;
+      display: grid;
+      place-items: center;
+    }
+
+    .ratio-icon {
+      display: block;
+      border: 1.5px solid currentColor;
+      border-radius: 3px;
+      opacity: .85;
+    }
+
+    .ratio[data-ratio="16:9"] .ratio-icon { width: 28px; height: 16px; }
+    .ratio[data-ratio="9:16"] .ratio-icon { width: 16px; height: 28px; }
+    .ratio[data-ratio="1:1"] .ratio-icon { width: 22px; height: 22px; }
+
+    .duration-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .primary-button {
+      width: 100%;
+      height: 48px;
+      margin-top: 22px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent-light), var(--accent));
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 12px 34px rgba(255, 106, 42, 0.16);
+      transition: transform .15s, filter .15s;
+    }
+
+    .primary-button:hover { filter: brightness(1.05); }
+    .primary-button:active { transform: scale(.985); }
+
+    .preview {
+      min-height: 610px;
+      overflow: hidden;
+      position: relative;
+      background: #0d0d10;
+    }
+
+    .preview-toolbar {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .preview-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #d4d4da;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6b6b73;
+    }
+
+    .preview-actions { display: flex; gap: 8px; }
+
+    .preview-actions button {
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+      color: #a7a7af;
+      padding: 0 10px;
+    }
+
+    .canvas {
+      height: 552px;
+      display: grid;
+      place-items: center;
+      padding: 34px;
+      position: relative;
+      background-image:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .video-frame {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 16 / 9;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 68% 38%, rgba(255, 149, 94, .34), transparent 12%),
+        linear-gradient(145deg, #31170e 0%, #a64d26 46%, #21120e 100%);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .42);
+    }
+
+    .video-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(115deg, transparent 40%, rgba(255, 228, 208, .14) 48%, transparent 56%),
+        radial-gradient(ellipse at 50% 115%, rgba(255, 183, 126, .32), transparent 58%);
+    }
+
+    canvas.video-frame {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      display: block;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 58px 0 0;
+      display: none;
+      place-items: center;
+      background: #0d0d10;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 20px);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #19191d;
+      color: #ececf0;
+      padding: 11px 14px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .25s;
+    }
+
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 850px) {
+      .workspace { grid-template-columns: 1fr; }
+      .controls { min-height: auto; }
+      .preview { min-height: 420px; }
+      .canvas { height: 360px; padding: 22px; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 1180px); }
+      header { height: 68px; }
+      main { padding-top: 24px; }
+      .ghost-button { display: none; }
+      .controls { padding: 16px; }
+      .preview-toolbar { height: 52px; }
+      .canvas { height: 300px; padding: 12px; }
+      .preview-actions button:first-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="shell" aria-label="Main navigation">
+      <a class="brand" href="#" aria-label="Vivid home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M8 5.5 15.5 12 8 18.5V5.5Z" fill="white"/>
+          </svg>
+        </span>
+        Vivid
+      </a>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" aria-label="Toggle theme" title="Theme">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </button>
+        <button class="ghost-button" type="button">My projects</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <div class="workspace">
+      <section class="panel controls" aria-label="Video settings">
+        <div class="section">
+          <label class="section-label" for="prompt">Describe your video</label>
+          <div class="prompt-wrap">
+            <textarea id="prompt" maxlength="500" placeholder="A cinematic product reveal in a warm studio...">A glowing glass orb floating above a polished surface, cinematic light, warm atmosphere</textarea>
+            <span class="prompt-count"><span id="count">0</span>/500</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <span class="section-label">Style</span>
+          <div class="option-grid" id="styles">
+            <button class="option active" type="button" data-value="Cinematic">Cinematic</button>
+            <button class="option" type="button" data-value="Realistic">Realistic</button>
+            <button class="option" type="button" data-value="Animated">Animated</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <span class="section-label">Aspect ratio</span>
+          <div class="option-grid ratio-grid" id="ratios">
+            <button class="option ratio active" type="button" data-ratio="16:9" aria-label="16 by 9"><span class="ratio-icon"></span></button>
+            <button class="option ratio" type="button" data-ratio="9:16" aria-label="9 by 16"><span class="ratio-icon"></span></button>
+            <button class="option ratio" type="button" data-ratio="1:1" aria-label="Square"><span class="ratio-icon"></span></button>
+          </div>
+        </div>
+
+        <div class="section">
+          <span class="section-label">Duration</span>
+          <div class="option-grid duration-grid" id="durations">
+            <button class="option active" type="button" data-duration="4">4 sec</button>
+            <button class="option" type="button" data-duration="6">6 sec</button>
+            <button class="option" type="button" data-duration="8">8 sec</button>
+          </div>
+        </div>
+
+        <button class="primary-button" id="generate" type="button">Generate video</button>
+      </section>
+
+      <section class="panel preview" aria-label="Video preview">
+        <div class="preview-toolbar">
+          <div class="preview-title"><span class="status-dot"></span><span id="preview-status">Preview</span></div>
+          <div class="preview-actions">
+            <button type="button" id="download">Download</button>
+            <button type="button" aria-label="More options">•••</button>
+          </div>
+        </div>
+        <div class="canvas" id="canvas">
+          <canvas class="video-frame" id="videoFrame" width="1280" height="720"></canvas>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const prompt = document.querySelector("#prompt");
+    const count = document.querySelector("#count");
+    const toast = document.querySelector("#toast");
+    const frame = document.querySelector("#videoFrame");
+    const status = document.querySelector("#preview-status");
+
+    prompt.addEventListener("input", () => {
+      count.textContent = prompt.value.length;
+    });
+    count.textContent = prompt.value.length;
+
+    document.querySelectorAll("#styles .option").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("#styles .option").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+      });
+    });
+
+    document.querySelectorAll("#ratios .option").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("#ratios .option").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        const ratio = button.dataset.ratio;
+        frame.style.aspectRatio = ratio.replace(":", " / ");
+        resizeCanvas(ratio);
+        drawScene(performance.now());
+      });
+    });
+
+    let duration = 4;
+    document.querySelectorAll("#durations .option").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("#durations .option").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        duration = Number(button.dataset.duration);
+      });
+    });
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("visible"), 2200);
+    }
+
+    let generatedBlob = null;
+    let previewUrl = null;
+
+    function hashText(text) {
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) {
+        hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function resizeCanvas(ratio) {
+      if (ratio === "9:16") {
+        frame.width = 720;
+        frame.height = 1280;
+      } else if (ratio === "1:1") {
+        frame.width = 1080;
+        frame.height = 1080;
+      } else {
+        frame.width = 1280;
+        frame.height = 720;
+      }
+    }
+
+    function drawScene(time) {
+      const ctx = frame.getContext("2d");
+      const w = frame.width;
+      const h = frame.height;
+      const seed = hashText(prompt.value);
+      const t = time / 1000;
+      const hue = 18 + (seed % 24);
+      const style = document.querySelector("#styles .option.active").dataset.value;
+
+      const background = ctx.createLinearGradient(0, 0, w, h);
+      background.addColorStop(0, `hsl(${hue + 8} 48% 13%)`);
+      background.addColorStop(.55, `hsl(${hue} 58% 42%)`);
+      background.addColorStop(1, `hsl(${hue - 10} 42% 9%)`);
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, w, h);
+
+      const glowX = w * (.58 + Math.sin(t * .6) * .05);
+      const glowY = h * (.38 + Math.cos(t * .8) * .025);
+      const glow = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, w * .38);
+      glow.addColorStop(0, `hsla(${hue + 32} 100% 80% / .58)`);
+      glow.addColorStop(.28, `hsla(${hue + 10} 90% 62% / .28)`);
+      glow.addColorStop(1, "transparent");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w * .5, h * .48);
+      ctx.rotate(Math.sin(t * .35) * .08);
+      const radius = Math.min(w, h) * (style === "Animated" ? .19 : .22);
+      const orb = ctx.createRadialGradient(-radius * .32, -radius * .38, radius * .04, 0, 0, radius);
+      orb.addColorStop(0, "#fff7d6");
+      orb.addColorStop(.12, `hsl(${hue + 26} 100% 78%)`);
+      orb.addColorStop(.48, `hsl(${hue} 72% 54%)`);
+      orb.addColorStop(.82, `hsl(${hue - 18} 62% 28%)`);
+      orb.addColorStop(1, "#24100b");
+      ctx.fillStyle = orb;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 237, 210, .28)";
+      ctx.lineWidth = Math.max(2, radius * .025);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * 1.12, radius * .42, -.28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(255, 255, 255, .72)";
+      ctx.font = `600 ${Math.max(18, w * .018)}px Inter, sans-serif`;
+      ctx.letterSpacing = `${w * .006}px`;
+      ctx.fillText("VIVID • AI GENERATED", w * .04, h * .92);
+    }
+
+    drawScene(performance.now());
+
+    document.querySelector("#generate").addEventListener("click", async (event) => {
+      if (!prompt.value.trim()) {
+        showToast("Add a description before generating");
+        prompt.focus();
+        return;
+      }
+      if (!frame.captureStream || !window.MediaRecorder) {
+        showToast("Video export is not supported by this browser");
+        return;
+      }
+      const button = event.currentTarget;
+      button.textContent = "Generating…";
+      button.disabled = true;
+      status.textContent = "Generating";
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      generatedBlob = null;
+
+      const stream = frame.captureStream(30);
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks = [];
+      recorder.addEventListener("dataavailable", (event) => {
+        if (event.data.size) chunks.push(event.data);
+      });
+      recorder.addEventListener("stop", () => {
+        generatedBlob = new Blob(chunks, { type: "video/webm" });
+        previewUrl = URL.createObjectURL(generatedBlob);
+        button.textContent = "Generate again";
+        button.disabled = false;
+        status.textContent = "Preview ready";
+        showToast("Video generated");
+      });
+
+      recorder.start();
+      const started = performance.now();
+      function render(now) {
+        drawScene(started + (now - started));
+        if (now - started < duration * 1000) {
+          requestAnimationFrame(render);
+        } else {
+          recorder.stop();
+        }
+      }
+      requestAnimationFrame(render);
+    });
+
+    document.querySelector("#download").addEventListener("click", () => {
+      if (!generatedBlob) {
+        showToast("Generate a video first");
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(generatedBlob);
+      link.download = "vivid-ai-video.webm";
+      link.click();
+      showToast("Download started");
+    });
+  </script>
+</body>
+</html>
