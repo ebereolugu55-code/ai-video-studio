@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal AI Video Studio</title>
+<style>
+:root{--bg:#10131b;--panel:#1a2030;--panel2:#222b3e;--text:#f4f6fb;--muted:#aab4c8;--accent:#8b7cff;--line:#344058}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial}header{padding:18px 16px;background:#171c29;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4}h1{font-size:21px;margin:0}header p{color:var(--muted);margin:5px 0 0;font-size:13px}.wrap{max-width:1100px;margin:auto;padding:16px;display:grid;gap:15px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}.panel h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:block;color:var(--muted);font-size:12px;margin:9px 0 5px}input,textarea,select{width:100%;background:#111725;border:1px solid var(--line);border-radius:9px;padding:11px;color:var(--text);font:inherit}textarea{min-height:75px;resize:vertical}button{background:var(--accent);color:white;border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer}button.secondary{background:var(--panel2);border:1px solid var(--line)}button.danger{background:#7a3544}.muted{color:var(--muted);font-size:12px}.pill{display:inline-block;background:#29264a;color:#c7c0ff;border-radius:30px;padding:4px 9px;font-size:11px}.scene{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#151b29;padding:11px;border:1px solid var(--line);border-radius:11px;margin:8px 0}.scene.active{border-color:var(--accent)}.scene strong{display:block}.preview{width:100%;aspect-ratio:16/9;background:#080b11;border-radius:12px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}.preview img{width:100%;height:100%;object-fit:contain;position:absolute}.preview .caption{position:absolute;bottom:7%;left:5%;right:5%;text-align:center;font-size:clamp(14px,3vw,26px);font-weight:700;text-shadow:0 2px 5px #000,0 0 9px #000}.preview .placeholder{color:var(--muted)}.thumb{width:54px;height:42px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px}.status{padding:10px;border-radius:9px;background:#152b25;color:#9ce3bf;font-size:13px}.character{padding:10px;background:#151b29;border-radius:10px;margin:8px 0}.character img{width:48px;height:48px;object-fit:cover;border-radius:8px}.small{font-size:11px;color:var(--muted)}footer{color:var(--muted);font-size:12px;text-align:center;padding:10px}
+</style>
+</head>
+<body>
+<header><h1>🎬 Personal AI Video Studio</h1><p>Free browser-based scene maker · 15 seconds per scene · no API keys or paid credits</p></header>
+<main class="wrap">
+<section class="panel">
+<h2>1. Your episode</h2><div class="grid"><div><label>Series / story title</label><input id="series" value="The Village Witchcraft"></div><div><label>Episode title</label><input id="episode" value="Episode 1 — The Secret"></div><div><label>Language</label><select id="lang"><option>English</option><option>Nigerian Pidgin</option><option>English + Nigerian Pidgin</option></select></div><div><label>Aspect ratio</label><select id="ratio"><option value="16/9">Landscape 16:9 (YouTube)</option><option value="9/16">Portrait 9:16 (Shorts)</option><option value="1/1">Square 1:1</option></select></div></div>
+<div class="row" style="margin-top:12px"><button id="saveProject">Save project on this device</button><button class="secondary" id="loadProject">Load saved project</button><button class="secondary" id="exportProject">Export project JSON</button><label style="margin:0"><input type="file" id="importProject" accept=".json,application/json" hidden><button class="secondary" type="button" onclick="document.getElementById('importProject').click()">Import project</button></label></div>
+<p class="muted">Projects are saved in this browser on this device. Export JSON regularly as a backup.</p>
+</section>
+<section class="panel">
+<h2>2. Character library</h2><div class="grid"><div><label>Character name</label><input id="charName" placeholder="e.g. Amara"></div><div><label>Appearance / clothing description</label><input id="charDesc" placeholder="Young village woman, blue wrapper..."></div><div><label>Voice style (saved direction)</label><select id="charVoice"><option>Female — calm</option><option>Female — dramatic</option><option>Male — deep</option><option>Male — gentle</option><option>Child — cheerful</option><option>Custom / recorded voice</option></select></div><div><label>Reference image</label><input type="file" id="charImage" accept="image/*"></div></div><div class="row" style="margin-top:10px"><button id="addChar">Save character</button></div><div id="characters"></div><p class="muted">Reuse the same reference image and description in every scene to help maintain visual consistency. This is not an AI identity-lock system.</p>
+</section>
+<section class="panel">
+<h2>3. Scene-by-scene builder <span class="pill">15 seconds each</span></h2>
+<div class="row"><button id="addScene">＋ Add 15-second scene</button><button class="secondary" id="duplicateScene">Duplicate selected</button><button class="danger" id="deleteScene">Delete selected</button></div>
+<div id="sceneList"></div>
+</section>
+<section class="panel">
+<h2>4. Selected scene editor</h2><div class="grid"><div><label>Scene heading</label><input id="sceneTitle"></div><div><label>Character in this scene</label><select id="sceneChar"><option value="">No character selected</option></select></div></div>
+<label>Visual prompt / action and camera direction</label><textarea id="visual" placeholder="Describe location, lighting, character action and camera movement..."></textarea>
+<label>Dialogue / narration (shown as subtitles)</label><textarea id="dialogue" placeholder="Enter the spoken lines for this scene..."></textarea>
+<label>Image for this scene</label><input type="file" id="sceneImage" accept="image/*">
+<div class="grid"><div><label>Camera movement</label><select id="motion"><option value="zoom">Slow zoom in</option><option value="out">Slow zoom out</option><option value="left">Pan left</option><option value="right">Pan right</option><option value="static">Static image</option></select></div><div><label>Subtitle size</label><select id="subSize"><option>Medium</option><option>Large</option></select></div></div>
+<div class="row" style="margin-top:12px"><button id="previewScene">Preview scene</button><button class="secondary" id="speak">Read dialogue aloud</button><button class="secondary" id="stopVoice">Stop voice</button></div>
+<div class="preview" id="preview"><span class="placeholder">Add an image to preview your scene</span><div class="caption" id="caption"></div></div>
+<p class="muted">Preview runs for 15 seconds. Speech uses voices installed in your browser/device; voice availability and pronunciation vary.</p>
+</section>
+<section class="panel">
+<h2>5. Assemble and export</h2><p class="muted">Creates a video from your scene images, camera motion and subtitles. The browser records a WebM video; it does not generate new AI footage.</p>
+<div class="row"><button id="exportVideo">▶ Create episode video</button><button class="secondary" id="stopExport">Stop export</button></div>
+<p id="renderStatus" class="status" style="margin-top:12px">Ready. Add scene images to begin.</p><video id="result" controls playsinline style="width:100%;margin-top:12px;display:none;border-radius:10px"></video><a id="download" style="display:none;color:#c7c0ff" download="episode.webm">Download episode video</a>
+</section>
+<footer>Runs locally in your browser. No account connection, API key, paid credits or cloud generation required. Keep this page open while exporting.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let chars=[],scenes=[],selected=0,rendering=false,raf=null,videoStream=null;
+const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+function sceneDefault(n){return {title:"Scene "+n,visual:"",dialogue:"",image:"",character:"",motion:"zoom"}}
+function current(){return scenes[selected]}
+function renderChars(){ $('characters').innerHTML=chars.map((c,i)=>`<div class="character row"><img src="${c.image||''}" onerror="this.style.display='none'"><div style="flex:1"><b>${esc(c.name)}</b><div class="small">${esc(c.description)} · ${esc(c.voice)}</div></div><button class="danger" data-delchar="${i}">Remove</button></div>`).join('');$('sceneChar').innerHTML='<option value="">No character selected</option>'+chars.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');}
+function renderScenes(){ $('sceneList').innerHTML=scenes.map((s,i)=>`<div class="scene ${i===selected?'active':''}" data-scene="${i}"><div><strong>${i+1}. ${esc(s.title||'Untitled scene')} <span class="pill">00:15</span></strong><span class="small">${esc((s.dialogue||s.visual||'No description yet').slice(0,90))}</span></div><div>${s.image?'<img class="thumb" src="'+s.image+'">':''}<button class="secondary" data-select="${i}">Edit</button></div></div>`).join('');}
+function fillEditor(){let s=current();if(!s)return;$('sceneTitle').value=s.title;$('visual').value=s.visual;$('dialogue').value=s.dialogue;$('sceneChar').value=s.character;$('motion').value=s.motion||'zoom';showPreview(false)}
+function persistEditor(){let s=current();if(!s)return;s.title=$('sceneTitle').value;s.visual=$('visual').value;s.dialogue=$('dialogue').value;s.character=$('sceneChar').value;s.motion=$('motion').value;renderScenes()}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showPreview(animate){let s=current(),p=$('preview');p.style.aspectRatio=$('ratio').value;p.innerHTML=(s.image?`<img id="prevImg" src="${s.image}">`:'<span class="placeholder">Add an image to preview your scene</span>')+`<div class="caption" id="caption">${esc(s.dialogue)}</div>`;let im=$('prevImg');if(im){im.style.transition='transform 15s linear';im.style.transform='scale(1)';if(animate){let m=s.motion||'zoom';im.style.transform=m==='out'?'scale(1.22)':m==='left'?'translateX(5%) scale(1.12)':m==='right'?'translateX(-5%) scale(1.12)':m==='static'?'scale(1)':'scale(1.22)';}}}
+$('addChar').onclick=async()=>{let n=$('charName').value.trim();if(!n)return alert('Enter a character name.');let f=$('charImage').files[0];chars.push({name:n,description:$('charDesc').value,voice:$('charVoice').value,image:f?await readFile(f):''});$('charName').value='';$('charDesc').value='';$('charImage').value='';renderChars()};
+$('characters').onclick=e=>{let b=e.target.closest('[data-delchar]');if(b){chars.splice(+b.dataset.delchar,1);renderChars()}};
+$('addScene').onclick=()=>{persistEditor();scenes.push(sceneDefault(scenes.length+1));selected=scenes.length-1;renderScenes();fillEditor()};
+$('duplicateScene').onclick=()=>{persistEditor();if(!current())return;scenes.splice(selected+1,0,JSON.parse(JSON.stringify(current())));selected++;renderScenes();fillEditor()};
+$('deleteScene').onclick=()=>{if(scenes.length<2)return alert('Keep at least one scene.');scenes.splice(selected,1);selected=Math.max(0,selected-1);renderScenes();fillEditor()};
+$('sceneList').onclick=e=>{let b=e.target.closest('[data-select]');if(b){persistEditor();selected=+b.dataset.select;renderScenes();fillEditor()}};
+['sceneTitle','visual','dialogue','sceneChar','motion'].forEach(id=>$(id).addEventListener('change',persistEditor));
+$('sceneImage').onchange=async e=>{if(e.target.files[0]){current().image=await readFile(e.target.files[0]);showPreview(false);renderScenes()}};
+$('previewScene').onclick=()=>{persistEditor();showPreview(true);setTimeout(()=>showPreview(false),15000)};
+$('speak').onclick=()=>{let s=current();if(!s.dialogue)return; speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(s.dialogue);u.lang=$('lang').value.includes('Pidgin')?'en-NG':'en-US';speechSynthesis.speak(u)};
+$('stopVoice').onclick=()=>speechSynthesis.cancel();
+function project(){persistEditor();return {series:$('series').value,episode:$('episode').value,lang:$('lang').value,ratio:$('ratio').value,chars,scenes}}
+function save(){localStorage.setItem('pavs-project',JSON.stringify(project()));$('renderStatus').textContent='Project saved in this browser.'}
+$('saveProject').onclick=save;
+$('loadProject').onclick=()=>{let p=localStorage.getItem('pavs-project');if(!p)return alert('No saved project found in this browser.');applyProject(JSON.parse(p))};
+$('exportProject').onclick=()=>downloadBlob(new Blob([JSON.stringify(project(),null,2)],{type:'application/json'}),'video-project.json');
+$('importProject').onchange=async e=>{try{applyProject(JSON.parse(await e.target.files[0].text()))}catch(err){alert('Could not read that project file.')}};
+function applyProject(p){$('series').value=p.series||'';$('episode').value=p.episode||'';$('lang').value=p.lang||'English';$('ratio').value=p.ratio||'16/9';chars=p.chars||[];scenes=p.scenes||[sceneDefault(1)];selected=0;renderChars();renderScenes();fillEditor()}
+function downloadBlob(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+function wait(ms){return new Promise(r=>setTimeout(r,ms))}
+async function exportMovie(){if(rendering)return;persistEditor();if(!scenes.some(s=>s.image))return alert('Add at least one scene image before exporting.');let canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');let ratio=$('ratio').value.split('/').map(Number);canvas.width=1280;canvas.height=Math.round(1280*ratio[1]/ratio[0]);let stream=canvas.captureStream(24);let chunks=[];let mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!mime)return alert('This browser does not support WebM recording. Try Chrome on Android.');let rec=new MediaRecorder(stream,{mimeType:mime});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};let finished=new Promise(resolve=>rec.onstop=()=>resolve(new Blob(chunks,{type:mime})));rendering=true;rec.start();$('renderStatus').textContent='Rendering '+scenes.length+' scenes. Keep this tab open...';let W=canvas.width,H=canvas.height;
+for(let si=0;si<scenes.length&&rendering;si++){let s=scenes[si],img=new Image();if(s.image){img.src=s.image;await new Promise(res=>{img.onload=res;img.onerror=res})}let start=performance.now();while(rendering&&performance.now()-start<15000){let t=Math.min(1,(performance.now()-start)/15000);ctx.fillStyle='#10131b';ctx.fillRect(0,0,W,H);if(img.complete&&img.naturalWidth){let scale=Math.max(W/img.width,H/img.height),baseW=img.width*scale,baseH=img.height*scale,extra=0.12*t;let z=s.motion==='out'?1.12-0.12*t:s.motion==='static'?1:1+extra;let dw=baseW*z,dh=baseH*z;let dx=(W-dw)/2+(s.motion==='left'?W*.05*t:s.motion==='right'?-W*.05*t:0);ctx.drawImage(img,dx,(H-dh)/2,dw,dh)}else{ctx.fillStyle='#aab4c8';ctx.font='32px sans-serif';ctx.fillText('No image uploaded for this scene',50,H/2)}ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,H*.78,W,H*.22);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 25px sans-serif';ctx.fillText(($('series').value+' — '+$('episode').value).slice(0,80),W/2,H*.83);ctx.font='bold 30px sans-serif';wrapText(ctx,s.dialogue||s.title,W/2,H*.89,W*.88,38);ctx.textAlign='left';await wait(1000/24)}}
+if(rec.state!=='inactive')rec.stop();let blob=await finished;stream.getTracks().forEach(t=>t.stop());rendering=false;if(blob.size){let url=URL.createObjectURL(blob);$('result').src=url;$('result').style.display='block';$('download').href=url;$('download').download=($('episode').value||'episode').replace(/[^a-z0-9]+/gi,'-')+'.webm';$('download').style.display='inline-block';$('renderStatus').textContent='Episode video ready. Download the WebM file below.'}}
+function wrapText(ctx,text,x,y,maxWidth,lineHeight){let words=String(text).split(/\s+/),line='',lines=[];for(let w of words){let test=line?line+' '+w:w;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=w}else line=test}if(line)lines.push(line);lines.slice(0,3).forEach((l,i)=>ctx.fillText(l,x,y+i*lineHeight))}
+$('exportVideo').onclick=()=>exportMovie().catch(e=>{$('renderStatus').textContent='Export error: '+e.message;rendering=false});
+$('stopExport').onclick=()=>{rendering=false;$('renderStatus').textContent='Stopping export...'};
+applyProject({scenes:[sceneDefault(1)]});
+</script>
+</body></html>
