@@ -2,634 +2,328 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#09090b">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Vivid — AI Video Studio</title>
+  <title>Vivid — Cinematic Image to Video</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #09090b;
       --panel: #111114;
-      --panel-2: #17171b;
-      --line: rgba(255, 255, 255, 0.09);
+      --panel-soft: #17171b;
+      --line: rgba(255, 255, 255, .1);
       --text: #f7f7f8;
-      --muted: #9d9da6;
+      --muted: #a1a1aa;
       --accent: #ff6a2a;
       --accent-light: #ff9e62;
+      --danger: #ff9b9b;
     }
 
     * { box-sizing: border-box; }
-
-    html { scroll-behavior: smooth; }
-
     body {
-      margin: 0;
+      min-width: 320px;
       min-height: 100vh;
-      background:
-        radial-gradient(circle at 78% 18%, rgba(255, 106, 42, 0.08), transparent 24rem),
-        var(--bg);
+      margin: 0;
+      background: radial-gradient(circle at 78% 16%, rgba(255, 106, 42, .09), transparent 25rem), var(--bg);
       color: var(--text);
-      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     }
-
     button, input, textarea { font: inherit; }
     button { cursor: pointer; }
-
-    .shell {
-      width: min(1180px, calc(100% - 40px));
-      margin: 0 auto;
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    header { height: 72px; border-bottom: 1px solid var(--line); }
+    nav { height: 100%; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 800; letter-spacing: -.5px; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(135deg, var(--accent-light), var(--accent)); }
+    .brand-mark svg { width: 17px; }
+    .server-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #777; }
+    .dot.online { background: #55d69a; box-shadow: 0 0 12px rgba(85, 214, 154, .5); }
+    main { padding: 46px 0 64px; }
+    .intro { max-width: 680px; margin: 0 0 28px; }
+    .eyebrow { color: var(--accent-light); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.08; letter-spacing: -1.6px; }
+    .intro p { margin: 10px 0 0; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: rgba(17, 17, 20, .94); }
+    .controls { padding: 22px; }
+    .field + .field { margin-top: 21px; }
+    label, .label { display: block; margin-bottom: 8px; color: #dedee2; font-size: 13px; font-weight: 700; }
+    .hint { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    textarea, input[type="text"], select {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px; outline: none;
+      background: #0c0c0f; color: var(--text); padding: 12px;
     }
-
-    header {
-      height: 76px;
-      display: flex;
-      align-items: center;
-      border-bottom: 1px solid var(--line);
+    textarea { min-height: 130px; resize: vertical; line-height: 1.5; }
+    textarea:focus, input:focus, select:focus { border-color: rgba(255, 106, 42, .7); box-shadow: 0 0 0 3px rgba(255, 106, 42, .1); }
+    textarea::placeholder, input::placeholder { color: #72727b; }
+    .drop-zone {
+      min-height: 142px; display: grid; place-items: center; padding: 14px;
+      border: 1px dashed rgba(255, 255, 255, .22); border-radius: 12px; background: #0c0c0f;
+      text-align: center; transition: border-color .2s, background .2s;
     }
-
-    nav {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .drop-zone.dragging { border-color: var(--accent); background: rgba(255, 106, 42, .08); }
+    .drop-zone.has-image { min-height: 0; padding: 8px; }
+    .drop-zone img { display: block; max-width: 100%; max-height: 220px; border-radius: 8px; object-fit: contain; }
+    .drop-content { color: var(--muted); font-size: 13px; }
+    .drop-content strong { display: block; margin-bottom: 3px; color: var(--text); }
+    .file-button, .secondary-button, .primary-button {
+      display: inline-flex; min-height: 40px; align-items: center; justify-content: center;
+      border: 1px solid var(--line); border-radius: 9px; padding: 0 13px; color: var(--text);
+      background: var(--panel-soft); font-weight: 700;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--text);
-      text-decoration: none;
-      font-size: 18px;
-      font-weight: 750;
-      letter-spacing: -0.5px;
-    }
-
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      display: grid;
-      place-items: center;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent-light), var(--accent));
-      box-shadow: 0 8px 28px rgba(255, 106, 42, 0.22);
-    }
-
-    .brand-mark svg { width: 16px; height: 16px; }
-
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
-
-    .icon-button, .ghost-button, .primary-button {
-      border: 0;
-      color: var(--text);
-    }
-
-    .icon-button {
-      width: 38px;
-      height: 38px;
-      display: grid;
-      place-items: center;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: transparent;
-    }
-
-    .ghost-button {
-      height: 38px;
-      padding: 0 14px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--panel);
-      font-size: 14px;
-      font-weight: 650;
-    }
-
-    main { padding: 42px 0 64px; }
-
-    .workspace {
-      display: grid;
-      grid-template-columns: 340px minmax(0, 1fr);
-      gap: 18px;
-    }
-
-    .panel {
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: rgba(17, 17, 20, 0.92);
-    }
-
-    .controls {
-      min-height: 610px;
-      padding: 22px;
-    }
-
-    .section + .section {
-      margin-top: 22px;
-      padding-top: 22px;
-      border-top: 1px solid var(--line);
-    }
-
-    .section-label {
-      display: block;
-      margin-bottom: 10px;
-      color: #c7c7cd;
-      font-size: 12px;
-      font-weight: 750;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .prompt-wrap {
-      position: relative;
-    }
-
-    textarea {
-      width: 100%;
-      height: 128px;
-      resize: none;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      outline: none;
-      background: #0d0d10;
-      color: var(--text);
-      padding: 14px;
-      font-size: 14px;
-      line-height: 1.55;
-      transition: border-color .2s, box-shadow .2s;
-    }
-
-    textarea:focus {
-      border-color: rgba(255, 106, 42, 0.7);
-      box-shadow: 0 0 0 3px rgba(255, 106, 42, 0.08);
-    }
-
-    textarea::placeholder { color: #686870; }
-
-    .prompt-count {
-      position: absolute;
-      right: 10px;
-      bottom: 9px;
-      color: #65656d;
-      font-size: 11px;
-    }
-
-    .option-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .option {
-      height: 42px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: #0d0d10;
-      color: var(--muted);
-      font-size: 13px;
-      transition: .2s;
-    }
-
-    .option.active {
-      border-color: rgba(255, 106, 42, 0.65);
-      background: rgba(255, 106, 42, 0.09);
-      color: #ffc0a1;
-    }
-
-    .ratio-grid { grid-template-columns: repeat(3, 58px); }
-
-    .ratio {
-      height: 52px;
-      display: grid;
-      place-items: center;
-    }
-
-    .ratio-icon {
-      display: block;
-      border: 1.5px solid currentColor;
-      border-radius: 3px;
-      opacity: .85;
-    }
-
-    .ratio[data-ratio="16:9"] .ratio-icon { width: 28px; height: 16px; }
-    .ratio[data-ratio="9:16"] .ratio-icon { width: 16px; height: 28px; }
-    .ratio[data-ratio="1:1"] .ratio-icon { width: 22px; height: 22px; }
-
-    .duration-grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    .primary-button {
-      width: 100%;
-      height: 48px;
-      margin-top: 22px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, var(--accent-light), var(--accent));
-      color: #fff;
-      font-weight: 800;
-      box-shadow: 0 12px 34px rgba(255, 106, 42, 0.16);
-      transition: transform .15s, filter .15s;
-    }
-
-    .primary-button:hover { filter: brightness(1.05); }
-    .primary-button:active { transform: scale(.985); }
-
-    .preview {
-      min-height: 610px;
-      overflow: hidden;
-      position: relative;
-      background: #0d0d10;
-    }
-
-    .preview-toolbar {
-      height: 58px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px 0 20px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .preview-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: #d4d4da;
-      font-size: 13px;
-      font-weight: 650;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #6b6b73;
-    }
-
-    .preview-actions { display: flex; gap: 8px; }
-
-    .preview-actions button {
-      height: 34px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--panel-2);
-      color: #a7a7af;
-      padding: 0 10px;
-    }
-
-    .canvas {
-      height: 552px;
-      display: grid;
-      place-items: center;
-      padding: 34px;
-      position: relative;
-      background-image:
-        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
-      background-size: 32px 32px;
-    }
-
-    .video-frame {
-      width: 100%;
-      max-width: 720px;
-      aspect-ratio: 16 / 9;
-      display: grid;
-      place-items: center;
-      position: relative;
-      overflow: hidden;
-      border-radius: 12px;
-      background:
-        radial-gradient(circle at 68% 38%, rgba(255, 149, 94, .34), transparent 12%),
-        linear-gradient(145deg, #31170e 0%, #a64d26 46%, #21120e 100%);
-      box-shadow: 0 24px 80px rgba(0, 0, 0, .42);
-    }
-
-    .video-frame::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(115deg, transparent 40%, rgba(255, 228, 208, .14) 48%, transparent 56%),
-        radial-gradient(ellipse at 50% 115%, rgba(255, 183, 126, .32), transparent 58%);
-    }
-
-    canvas.video-frame {
-      width: 100%;
-      height: auto;
-      max-height: 100%;
-      display: block;
-    }
-
-    .empty-state {
-      position: absolute;
-      inset: 58px 0 0;
-      display: none;
-      place-items: center;
-      background: #0d0d10;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translate(-50%, 20px);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #19191d;
-      color: #ececf0;
-      padding: 11px 14px;
-      font-size: 13px;
-      opacity: 0;
-      pointer-events: none;
-      transition: .25s;
-    }
-
-    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
-
-    @media (max-width: 850px) {
+    .file-button { margin-top: 10px; }
+    .primary-button { width: 100%; min-height: 48px; margin-top: 23px; border: 0; background: linear-gradient(135deg, var(--accent-light), var(--accent)); box-shadow: 0 12px 30px rgba(255, 106, 42, .16); }
+    button:disabled { cursor: not-allowed; opacity: .6; }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .settings .field { margin: 0; }
+    select { min-height: 42px; }
+    .output { min-height: 520px; overflow: hidden; }
+    .output-head { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); }
+    .output-title { font-size: 14px; font-weight: 750; }
+    .output-status { color: var(--muted); font-size: 12px; }
+    .video-stage { min-height: 460px; display: grid; place-items: center; padding: 26px; background-color: #0b0b0e; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 28px 28px; }
+    .video-stage video { display: block; width: 100%; max-height: 70vh; border-radius: 10px; background: #000; }
+    .empty { max-width: 330px; text-align: center; color: var(--muted); }
+    .empty-icon { width: 54px; height: 54px; display: grid; place-items: center; margin: 0 auto 13px; border: 1px solid var(--line); border-radius: 16px; color: var(--accent-light); background: var(--panel); font-size: 22px; }
+    .empty strong { display: block; margin-bottom: 5px; color: #e8e8eb; }
+    .result-actions { display: none; padding: 14px 18px; border-top: 1px solid var(--line); }
+    .result-actions a { text-decoration: none; }
+    .notice { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: rgba(17, 17, 20, .7); font-size: 12px; }
+    .notice.error { color: var(--danger); border-color: rgba(255, 100, 100, .25); }
+    .notice a { color: var(--accent-light); }
+    footer { padding-top: 28px; color: #777780; text-align: center; font-size: 12px; }
+    footer a { color: var(--accent-light); }
+    @media (max-width: 780px) {
+      .shell { width: min(100% - 24px, 620px); }
+      main { padding-top: 30px; }
       .workspace { grid-template-columns: 1fr; }
-      .controls { min-height: auto; }
-      .preview { min-height: 420px; }
-      .canvas { height: 360px; padding: 22px; }
+      .output { min-height: 350px; }
+      .video-stage { min-height: 290px; padding: 14px; }
     }
-
-    @media (max-width: 560px) {
-      .shell { width: min(100% - 24px, 1180px); }
-      header { height: 68px; }
-      main { padding-top: 24px; }
-      .ghost-button { display: none; }
+    @media (max-width: 430px) {
       .controls { padding: 16px; }
-      .preview-toolbar { height: 52px; }
-      .canvas { height: 300px; padding: 12px; }
-      .preview-actions button:first-child { display: none; }
+      .settings { grid-template-columns: 1fr; }
+      .server-status { font-size: 11px; }
+      .output-head { padding: 0 12px; }
     }
   </style>
 </head>
 <body>
   <header>
     <nav class="shell" aria-label="Main navigation">
-      <a class="brand" href="#" aria-label="Vivid home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M8 5.5 15.5 12 8 18.5V5.5Z" fill="white"/>
-          </svg>
-        </span>
-        Vivid
-      </a>
-      <div class="nav-actions">
-        <button class="icon-button" type="button" aria-label="Toggle theme" title="Theme">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>
-          </svg>
-        </button>
-        <button class="ghost-button" type="button">My projects</button>
-      </div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 5.5 15.5 12 8 18.5V5.5Z" fill="white"/></svg></span>Vivid Studio</div>
+      <div class="server-status"><span class="dot" id="serverDot"></span><span id="serverLabel">Checking generation server…</span></div>
     </nav>
   </header>
-
   <main class="shell">
+    <section class="intro">
+      <div class="eyebrow">Image to video · cinematic workflow</div>
+      <h1>Bring your stills to life.</h1>
+      <p>Upload a starting frame, direct the camera and motion, then generate a cinematic clip with an AI video model.</p>
+    </section>
     <div class="workspace">
-      <section class="panel controls" aria-label="Video settings">
-        <div class="section">
-          <label class="section-label" for="prompt">Describe your video</label>
-          <div class="prompt-wrap">
-            <textarea id="prompt" maxlength="500" placeholder="A cinematic product reveal in a warm studio...">A glowing glass orb floating above a polished surface, cinematic light, warm atmosphere</textarea>
-            <span class="prompt-count"><span id="count">0</span>/500</span>
+      <section class="panel controls" aria-label="Video generation settings">
+        <form id="generationForm">
+          <div class="field">
+            <label for="imageInput">Starting image</label>
+            <div class="drop-zone" id="dropZone">
+              <div class="drop-content" id="dropContent"><strong>Drop a frame here</strong>or choose an image from your device<label class="file-button" for="imageInput">Choose image</label></div>
+              <img id="imagePreview" alt="Selected starting frame" hidden>
+            </div>
+            <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <p class="hint">PNG, JPEG or WebP. Use a clear frame that matches your intended shot.</p>
           </div>
-        </div>
-
-        <div class="section">
-          <span class="section-label">Style</span>
-          <div class="option-grid" id="styles">
-            <button class="option active" type="button" data-value="Cinematic">Cinematic</button>
-            <button class="option" type="button" data-value="Realistic">Realistic</button>
-            <button class="option" type="button" data-value="Animated">Animated</button>
+          <div class="field">
+            <label for="prompt">Scene direction</label>
+            <textarea id="prompt" maxlength="1000" placeholder="Slow dolly-in through drifting fog. The subject turns toward the light as rain catches the backlight; subtle film grain, shallow depth of field, restrained movement."></textarea>
+            <p class="hint"><span id="promptCount">0</span>/1000 · Describe subject motion, camera movement, lighting and atmosphere.</p>
           </div>
-        </div>
-
-        <div class="section">
-          <span class="section-label">Aspect ratio</span>
-          <div class="option-grid ratio-grid" id="ratios">
-            <button class="option ratio active" type="button" data-ratio="16:9" aria-label="16 by 9"><span class="ratio-icon"></span></button>
-            <button class="option ratio" type="button" data-ratio="9:16" aria-label="9 by 16"><span class="ratio-icon"></span></button>
-            <button class="option ratio" type="button" data-ratio="1:1" aria-label="Square"><span class="ratio-icon"></span></button>
+          <div class="settings">
+            <div class="field">
+              <label for="duration">Clip length</label>
+              <select id="duration"><option value="3">3 seconds</option><option value="4" selected>4 seconds</option><option value="5">5 seconds</option></select>
+            </div>
+            <div class="field">
+              <label for="style">Look</label>
+              <select id="style"><option>Cinematic</option><option>Photorealistic</option><option>Dreamlike</option><option>Vintage film</option></select>
+            </div>
           </div>
-        </div>
-
-        <div class="section">
-          <span class="section-label">Duration</span>
-          <div class="option-grid duration-grid" id="durations">
-            <button class="option active" type="button" data-duration="4">4 sec</button>
-            <button class="option" type="button" data-duration="6">6 sec</button>
-            <button class="option" type="button" data-duration="8">8 sec</button>
-          </div>
-        </div>
-
-        <button class="primary-button" id="generate" type="button">Generate video</button>
+          <button class="primary-button" id="generateButton" type="submit">Generate cinematic video</button>
+        </form>
+        <div class="notice" id="notice">AI generation needs a configured Replicate API token on the local server. <a href="/README.md" target="_blank" rel="noreferrer">Setup instructions</a></div>
       </section>
-
-      <section class="panel preview" aria-label="Video preview">
-        <div class="preview-toolbar">
-          <div class="preview-title"><span class="status-dot"></span><span id="preview-status">Preview</span></div>
-          <div class="preview-actions">
-            <button type="button" id="download">Download</button>
-            <button type="button" aria-label="More options">•••</button>
-          </div>
+      <section class="panel output" aria-label="Generated video">
+        <div class="output-head"><span class="output-title">Your video</span><span class="output-status" id="outputStatus">Waiting for an image</span></div>
+        <div class="video-stage" id="videoStage">
+          <div class="empty" id="emptyState"><span class="empty-icon" aria-hidden="true">▶</span><strong>Your generated shot will appear here</strong>Choose a starting frame and describe how you want the scene to move.</div>
+          <video id="resultVideo" controls playsinline hidden></video>
         </div>
-        <div class="canvas" id="canvas">
-          <canvas class="video-frame" id="videoFrame" width="1280" height="720"></canvas>
-        </div>
+        <div class="result-actions" id="resultActions"><a class="secondary-button" id="downloadLink" download="vivid-cinematic-video.mp4">Download video</a></div>
       </section>
     </div>
+    <footer>Generation runs through your configured AI provider. API credentials stay on the server and are never sent to this page. <a href="/README.md">Setup instructions</a></footer>
   </main>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
   <script>
-    const prompt = document.querySelector("#prompt");
-    const count = document.querySelector("#count");
-    const toast = document.querySelector("#toast");
-    const frame = document.querySelector("#videoFrame");
-    const status = document.querySelector("#preview-status");
+    const form = document.querySelector("#generationForm");
+    const imageInput = document.querySelector("#imageInput");
+    const imagePreview = document.querySelector("#imagePreview");
+    const dropZone = document.querySelector("#dropZone");
+    const dropContent = document.querySelector("#dropContent");
+    const promptInput = document.querySelector("#prompt");
+    const promptCount = document.querySelector("#promptCount");
+    const generateButton = document.querySelector("#generateButton");
+    const notice = document.querySelector("#notice");
+    const outputStatus = document.querySelector("#outputStatus");
+    const emptyState = document.querySelector("#emptyState");
+    const resultVideo = document.querySelector("#resultVideo");
+    const resultActions = document.querySelector("#resultActions");
+    const downloadLink = document.querySelector("#downloadLink");
+    let selectedImage = null;
+    let imageUrl = null;
+    let videoUrl = null;
 
-    prompt.addEventListener("input", () => {
-      count.textContent = prompt.value.length;
-    });
-    count.textContent = prompt.value.length;
+    promptInput.addEventListener("input", () => { promptCount.textContent = promptInput.value.length; });
 
-    document.querySelectorAll("#styles .option").forEach((button) => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll("#styles .option").forEach((item) => item.classList.remove("active"));
-        button.classList.add("active");
-      });
-    });
-
-    document.querySelectorAll("#ratios .option").forEach((button) => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll("#ratios .option").forEach((item) => item.classList.remove("active"));
-        button.classList.add("active");
-        const ratio = button.dataset.ratio;
-        frame.style.aspectRatio = ratio.replace(":", " / ");
-        resizeCanvas(ratio);
-        drawScene(performance.now());
-      });
-    });
-
-    let duration = 4;
-    document.querySelectorAll("#durations .option").forEach((button) => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll("#durations .option").forEach((item) => item.classList.remove("active"));
-        button.classList.add("active");
-        duration = Number(button.dataset.duration);
-      });
-    });
-
-    function showToast(message) {
-      toast.textContent = message;
-      toast.classList.add("visible");
-      window.clearTimeout(showToast.timer);
-      showToast.timer = window.setTimeout(() => toast.classList.remove("visible"), 2200);
+    function setNotice(message, isError = false) {
+      notice.textContent = message;
+      notice.classList.toggle("error", isError);
     }
 
-    let generatedBlob = null;
-    let previewUrl = null;
-
-    function hashText(text) {
-      let hash = 0;
-      for (let i = 0; i < text.length; i++) {
-        hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
-      }
-      return Math.abs(hash);
-    }
-
-    function resizeCanvas(ratio) {
-      if (ratio === "9:16") {
-        frame.width = 720;
-        frame.height = 1280;
-      } else if (ratio === "1:1") {
-        frame.width = 1080;
-        frame.height = 1080;
-      } else {
-        frame.width = 1280;
-        frame.height = 720;
-      }
-    }
-
-    function drawScene(time) {
-      const ctx = frame.getContext("2d");
-      const w = frame.width;
-      const h = frame.height;
-      const seed = hashText(prompt.value);
-      const t = time / 1000;
-      const hue = 18 + (seed % 24);
-      const style = document.querySelector("#styles .option.active").dataset.value;
-
-      const background = ctx.createLinearGradient(0, 0, w, h);
-      background.addColorStop(0, `hsl(${hue + 8} 48% 13%)`);
-      background.addColorStop(.55, `hsl(${hue} 58% 42%)`);
-      background.addColorStop(1, `hsl(${hue - 10} 42% 9%)`);
-      ctx.fillStyle = background;
-      ctx.fillRect(0, 0, w, h);
-
-      const glowX = w * (.58 + Math.sin(t * .6) * .05);
-      const glowY = h * (.38 + Math.cos(t * .8) * .025);
-      const glow = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, w * .38);
-      glow.addColorStop(0, `hsla(${hue + 32} 100% 80% / .58)`);
-      glow.addColorStop(.28, `hsla(${hue + 10} 90% 62% / .28)`);
-      glow.addColorStop(1, "transparent");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.save();
-      ctx.translate(w * .5, h * .48);
-      ctx.rotate(Math.sin(t * .35) * .08);
-      const radius = Math.min(w, h) * (style === "Animated" ? .19 : .22);
-      const orb = ctx.createRadialGradient(-radius * .32, -radius * .38, radius * .04, 0, 0, radius);
-      orb.addColorStop(0, "#fff7d6");
-      orb.addColorStop(.12, `hsl(${hue + 26} 100% 78%)`);
-      orb.addColorStop(.48, `hsl(${hue} 72% 54%)`);
-      orb.addColorStop(.82, `hsl(${hue - 18} 62% 28%)`);
-      orb.addColorStop(1, "#24100b");
-      ctx.fillStyle = orb;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = "rgba(255, 237, 210, .28)";
-      ctx.lineWidth = Math.max(2, radius * .025);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, radius * 1.12, radius * .42, -.28, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = "rgba(255, 255, 255, .72)";
-      ctx.font = `600 ${Math.max(18, w * .018)}px Inter, sans-serif`;
-      ctx.letterSpacing = `${w * .006}px`;
-      ctx.fillText("VIVID • AI GENERATED", w * .04, h * .92);
-    }
-
-    drawScene(performance.now());
-
-    document.querySelector("#generate").addEventListener("click", async (event) => {
-      if (!prompt.value.trim()) {
-        showToast("Add a description before generating");
-        prompt.focus();
+    function chooseImage(file) {
+      if (!file) return;
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        setNotice("Choose a PNG, JPEG or WebP image.", true);
         return;
       }
-      if (!frame.captureStream || !window.MediaRecorder) {
-        showToast("Video export is not supported by this browser");
+      if (file.size > 8 * 1024 * 1024) {
+        setNotice("Image is too large. Choose an image smaller than 8 MB.", true);
         return;
       }
-      const button = event.currentTarget;
-      button.textContent = "Generating…";
-      button.disabled = true;
-      status.textContent = "Generating";
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      generatedBlob = null;
+      selectedImage = file;
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      imageUrl = URL.createObjectURL(file);
+      imagePreview.src = imageUrl;
+      imagePreview.hidden = false;
+      dropContent.hidden = true;
+      dropZone.classList.add("has-image");
+      outputStatus.textContent = "Image ready";
+      setNotice("Ready to generate. AI usage may incur provider charges.");
+    }
 
-      const stream = frame.captureStream(30);
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-        ? "video/webm;codecs=vp9"
-        : "video/webm";
-      const recorder = new MediaRecorder(stream, { mimeType });
-      const chunks = [];
-      recorder.addEventListener("dataavailable", (event) => {
-        if (event.data.size) chunks.push(event.data);
+    imageInput.addEventListener("change", () => chooseImage(imageInput.files[0]));
+    for (const eventName of ["dragenter", "dragover"]) {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("dragging");
       });
-      recorder.addEventListener("stop", () => {
-        generatedBlob = new Blob(chunks, { type: "video/webm" });
-        previewUrl = URL.createObjectURL(generatedBlob);
-        button.textContent = "Generate again";
-        button.disabled = false;
-        status.textContent = "Preview ready";
-        showToast("Video generated");
+    }
+    for (const eventName of ["dragleave", "drop"]) {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
       });
+    }
+    dropZone.addEventListener("drop", (event) => chooseImage(event.dataTransfer.files[0]));
 
-      recorder.start();
-      const started = performance.now();
-      function render(now) {
-        drawScene(started + (now - started));
-        if (now - started < duration * 1000) {
-          requestAnimationFrame(render);
-        } else {
-          recorder.stop();
+    async function readImageData(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Could not read the selected image."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function waitForPrediction(id) {
+      const deadline = Date.now() + 10 * 60 * 1000;
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        const response = await fetch(`/api/generations/${encodeURIComponent(id)}`);
+        const prediction = await response.json();
+        if (!response.ok) throw new Error(prediction.error || "Could not check generation status.");
+        outputStatus.textContent = prediction.status === "starting" || prediction.status === "processing"
+          ? "Generating · " + prediction.status
+          : prediction.status;
+        if (prediction.status === "succeeded") return prediction.videoUrl;
+        if (prediction.status === "failed" || prediction.status === "canceled") {
+          throw new Error(prediction.error || "The AI provider could not complete this generation.");
         }
       }
-      requestAnimationFrame(render);
-    });
+      throw new Error("Generation took longer than expected. Check your Replicate account for its status.");
+    }
 
-    document.querySelector("#download").addEventListener("click", () => {
-      if (!generatedBlob) {
-        showToast("Generate a video first");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!selectedImage) {
+        setNotice("Choose a starting image before generating.", true);
+        imageInput.focus();
         return;
       }
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(generatedBlob);
-      link.download = "vivid-ai-video.webm";
-      link.click();
-      showToast("Download started");
+      if (!promptInput.value.trim()) {
+        setNotice("Add scene direction before generating.", true);
+        promptInput.focus();
+        return;
+      }
+
+      generateButton.disabled = true;
+      generateButton.textContent = "Starting generation…";
+      outputStatus.textContent = "Uploading image";
+      emptyState.hidden = false;
+      resultVideo.hidden = true;
+      resultActions.style.display = "none";
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      setNotice("Uploading your image securely to the configured video provider…");
+
+      try {
+        const response = await fetch("/api/generations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: await readImageData(selectedImage),
+            prompt: promptInput.value.trim(),
+            duration: Number(document.querySelector("#duration").value),
+            style: document.querySelector("#style").value
+          })
+        });
+        const generation = await response.json();
+        if (!response.ok) throw new Error(generation.error || "Could not start video generation.");
+        outputStatus.textContent = "Generating · " + generation.status;
+        generateButton.textContent = "Generating video…";
+        setNotice("Generation started. This can take several minutes; you can keep this page open.");
+        const generatedVideo = await waitForPrediction(generation.id);
+        if (typeof generatedVideo !== "string" || !generatedVideo.startsWith("https://")) {
+          throw new Error("The provider finished without returning a downloadable video.");
+        }
+        videoUrl = generatedVideo;
+        resultVideo.src = videoUrl;
+        resultVideo.hidden = false;
+        emptyState.hidden = true;
+        downloadLink.href = `/api/generations/${encodeURIComponent(generation.id)}.mp4`;
+        resultActions.style.display = "block";
+        outputStatus.textContent = "Video ready";
+        setNotice("Your AI-generated video is ready to preview and download.");
+      } catch (error) {
+        outputStatus.textContent = "Generation failed";
+        setNotice(error.message || "An unexpected generation error occurred.", true);
+      } finally {
+        generateButton.disabled = false;
+        generateButton.textContent = "Generate cinematic video";
+      }
+    });
+
+    fetch("/api/health").then(async (response) => {
+      const health = await response.json();
+      if (!response.ok) throw new Error("Server is unavailable");
+      document.querySelector("#serverDot").classList.toggle("online", health.configured);
+      document.querySelector("#serverLabel").textContent = health.configured
+        ? "Generation server ready"
+        : "API token not configured";
+      if (!health.configured) setNotice("Add REPLICATE_API_TOKEN to the server environment, then restart it. See setup instructions.");
+    }).catch(() => {
+      document.querySelector("#serverLabel").textContent = "Start the local server";
+      setNotice("The generation server is not running. Start it with the instructions in README.md.", true);
     });
   </script>
 </body>
