@@ -1,0 +1,12 @@
+{
+  "name": "vivid-cinematic-image-to-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local image-to-video studio powered by Replicate",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
